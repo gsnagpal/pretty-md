@@ -89,3 +89,83 @@ test("applies strikethrough with its documented keyboard shortcut", async ({ pag
   await page.getByRole("button", { name: /^Cheatsheet/ }).click();
   await expect(page.getByText("Strikethrough", { exact: true }).last()).toBeVisible();
 });
+
+test("keeps a draft in the browser, restores it after reload, and downloads it", async ({ page }) => {
+  const drafts = page.getByRole("region", { name: "Browser drafts" });
+  await drafts.getByRole("button", { name: "Keep drafts in this browser" }).click();
+  await expect(drafts).toContainText("Drafts are saved in this browser on this device.");
+
+  await page.getByRole("button", { name: "New file" }).click();
+  await page.getByRole("button", { name: /^View: Visual/ }).click();
+  const markdown = "# Saturday notes\n\n- [ ] Bring a map";
+  await page.locator(".cm-content").fill(markdown);
+  await expect(page.getByText("Draft saved in this browser", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await drafts.getByRole("button", { name: "Saturday notes.md", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Saturday notes" })).toBeVisible();
+  await expect(page.getByText("Draft saved in this browser", { exact: true })).toBeVisible();
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: /^Download Markdown/ }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("Saturday notes.md");
+  expect(await readFile(await download.path(), "utf8")).toBe(markdown);
+
+  await page.getByRole("button", { name: "Close tab", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await drafts.getByRole("button", { name: "Delete browser draft Saturday notes.md" }).click();
+  await expect(drafts.getByRole("button", { name: "Saturday notes.md", exact: true })).toHaveCount(0);
+});
+
+test("requires opt-in and clears stored drafts without closing the edited document", async ({ page }) => {
+  await page.getByRole("button", { name: "New file" }).click();
+  await page.getByRole("button", { name: /^View: Visual/ }).click();
+  const source = page.locator(".cm-content");
+  await source.fill("# Private note");
+  await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => Object.values(localStorage).some((value) =>
+    value.includes("Private note")
+  ))).toBe(false);
+
+  await page.getByRole("button", { name: "Editor settings" }).click();
+  const drafts = page.getByRole("region", { name: "Browser drafts" });
+  await drafts.getByRole("button", { name: "Keep drafts in this browser" }).click();
+  await expect(drafts.getByRole("button", { name: "Private note.md", exact: true })).toBeVisible();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await drafts.getByRole("button", { name: "Turn off and clear drafts" }).click();
+  await expect(drafts.getByRole("button", { name: "Keep drafts in this browser" })).toBeVisible();
+  await expect(source).toContainText("Private note");
+  expect(await page.evaluate(() => Object.values(localStorage).some((value) =>
+    value.includes("Private note")
+  ))).toBe(false);
+
+  await page.keyboard.press("Escape");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Close tab", exact: true }).click();
+  await page.reload();
+  await expect(drafts.getByRole("button", { name: "Private note.md", exact: true })).toHaveCount(0);
+});
+
+test("keeps both edits when two browser tabs reopen the same draft", async ({ page, context }) => {
+  await page.getByRole("button", { name: "Keep drafts in this browser" }).click();
+  await page.getByRole("button", { name: "New file" }).click();
+  await page.getByRole("button", { name: /^View: Visual/ }).click();
+  await page.locator(".cm-content").fill("# Shared starting point");
+  await expect(page.getByText("Draft saved in this browser", { exact: true })).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.getByRole("button", { name: "Shared starting point.md", exact: true }).click();
+  await other.getByRole("button", { name: /^View: Visual/ }).click();
+
+  await page.locator(".cm-content").fill("# Edits from the first tab");
+  await other.locator(".cm-content").fill("# Edits from the second tab");
+  await other.getByRole("button", { name: "Editor settings" }).click();
+  const drafts = other.getByRole("region", { name: "Browser drafts" });
+  await expect(drafts.locator("li")).toHaveCount(2);
+  const stored = await other.evaluate(() => Object.values(localStorage));
+  expect(stored.some((value) => value.includes("Edits from the first tab"))).toBe(true);
+  expect(stored.some((value) => value.includes("Edits from the second tab"))).toBe(true);
+});

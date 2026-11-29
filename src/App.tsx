@@ -18,6 +18,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 import { Landing } from "./components/Landing";
+import { BrowserDraftsPanel } from "./components/BrowserDraftsPanel";
 import type { EditorHandle } from "./components/Editor";
 import type { SourceEditorHandle } from "./components/SourceEditor";
 import { SlashMenu } from "./components/SlashMenu";
@@ -29,6 +30,7 @@ import { useTheme } from "./lib/theme";
 import { useEditorPrefs } from "./lib/prefs";
 import { slashController } from "./lib/slashController";
 import { desktop, downloadMarkdown, isMac } from "./lib/platform";
+import { useBrowserDrafts, type BrowserDraft } from "./lib/browserDrafts";
 import sampleMarkdown from "./lib/sample.md?raw";
 import type { FindOptions, FindResult } from "./components/Editor";
 
@@ -41,8 +43,8 @@ interface OpenDoc {
   id: string;
   path: string | null; // null = browser document or unsaved scratch
   name?: string;
-  /** the bytes we last loaded or saved — used for the "dirty" check */
-  baselineMarkdown: string;
+  /** Last opened or exported content. Recovered drafts still need an export. */
+  baselineMarkdown: string | null;
   /** the current editor markdown for this tab */
   markdown: string;
   /** key changes when we want to remount the editor with new content */
@@ -120,6 +122,19 @@ function markdownOutline(md: string): OutlineItem[] {
 export default function App() {
   const { mode, cycle } = useTheme();
   const {
+    enabled: keepBrowserDrafts,
+    drafts: savedBrowserDrafts,
+    error: browserDraftError,
+    enable: enableDrafts,
+    save: saveDraft,
+    bind: bindDraft,
+    unbind: unbindDraft,
+    draftIdForTab,
+    remove: removeDraft,
+    disableAndClear: disableDrafts,
+    isSaved: isDraftSaved,
+  } = useBrowserDrafts();
+  const {
     font,
     editorWidth,
     fontSize,
@@ -162,6 +177,7 @@ export default function App() {
   );
 
   const nextTabId = useCallback(() => {
+    if (!desktop) return crypto.randomUUID();
     tabCounterRef.current += 1;
     return `tab:${Date.now()}:${tabCounterRef.current}`;
   }, []);
@@ -185,17 +201,19 @@ export default function App() {
     markdown: string,
     path: string | null,
     name?: string,
-    savedAt: number | null = null
+    savedAt: number | null = null,
+    draft?: BrowserDraft
   ) => {
     const id = nextTabId();
+    if (draft) bindDraft(id, draft);
     setTabs((current) => [
       ...current,
-      { id, path, name, baselineMarkdown: markdown, markdown, loadKey: id, savedAt },
+      { id, path, name, baselineMarkdown: draft ? null : markdown, markdown, loadKey: id, savedAt },
     ]);
     setActiveTabId(id);
     setSaveStatus("idle");
     lastSnapshotRef.current[id] = { at: Date.now(), md: markdown };
-  }, [nextTabId]);
+  }, [bindDraft, nextTabId]);
 
   const openFromPath = useCallback(async (filePath: string) => {
     if (!desktop) return;
@@ -258,7 +276,25 @@ export default function App() {
     addTab(sampleMarkdown, null, "field-notes.md");
   }, [addTab]);
 
-  const hasUnsavedChanges = tabs.some((tab) => tab.markdown !== tab.baselineMarkdown);
+  const openBrowserDraft = (draft: BrowserDraft) => {
+    const existing = tabs.find((tab) => draftIdForTab(tab.id) === draft.id);
+    if (existing) setActiveTabId(existing.id);
+    else addTab(draft.markdown, null, draft.name, null, draft);
+    setSettingsOpen(false);
+  };
+
+  const startKeepingDrafts = () => {
+    if (!enableDrafts()) return;
+    for (const tab of tabs) {
+      if (tab.markdown !== tab.baselineMarkdown) {
+        saveDraft(tab.id, tab.name ?? suggestNameFromContent(tab.markdown), tab.markdown);
+      }
+    }
+  };
+
+  const hasUnsavedChanges = tabs.some((tab) =>
+    tab.markdown !== tab.baselineMarkdown && !isDraftSaved(tab.id, tab.markdown)
+  );
   useEffect(() => {
     if (!hasUnsavedChanges) return;
     const onUnload = (event: BeforeUnloadEvent) => {
@@ -275,6 +311,7 @@ export default function App() {
       if (!tab) return;
       if (
         tab.markdown !== tab.baselineMarkdown &&
+        !isDraftSaved(tab.id, tab.markdown) &&
         !window.confirm("Discard unsaved changes?")
       )
         return;
@@ -283,6 +320,7 @@ export default function App() {
       const remaining = tabs.filter((item) => item.id !== tabId);
       setTabs(remaining);
       delete lastSnapshotRef.current[tabId];
+      unbindDraft(tabId);
 
       if (activeTabId === tabId) {
         const next =
@@ -291,7 +329,7 @@ export default function App() {
       }
       if (remaining.length === 0) setSaveStatus("idle");
     },
-    [activeTabId, tabs]
+    [activeTabId, isDraftSaved, tabs, unbindDraft]
   );
 
   const closeFile = useCallback(() => {
@@ -356,26 +394,29 @@ export default function App() {
     sourceSyncTimerRef.current = null;
   }, []);
 
+  const updateMarkdown = useCallback((tab: OpenDoc, markdown: string) => {
+    if (!desktop) {
+      saveDraft(tab.id, tab.name ?? suggestNameFromContent(markdown), markdown);
+    }
+    setTabs((current) =>
+      current.map((item) => item.id === tab.id ? { ...item, markdown } : item)
+    );
+  }, [saveDraft]);
+
   const updateActiveMarkdown = useCallback(
     (markdown: string) => {
       if (!activeDoc) return;
       clearSourceSync();
-      setTabs((cur) =>
-        cur.map((tab) =>
-          tab.id === activeDoc.id ? { ...tab, markdown } : tab
-        )
-      );
+      updateMarkdown(activeDoc, markdown);
     },
-    [activeDoc, clearSourceSync]
+    [activeDoc, clearSourceSync, updateMarkdown]
   );
 
   const updateMarkdownFromSource = useCallback(
     (markdown: string) => {
       if (!activeDoc) return;
       const tabId = activeDoc.id;
-      setTabs((cur) =>
-        cur.map((tab) => (tab.id === tabId ? { ...tab, markdown } : tab))
-      );
+      updateMarkdown(activeDoc, markdown);
 
       clearSourceSync();
       if (viewModeRef.current !== "split") return;
@@ -389,7 +430,7 @@ export default function App() {
         }
       }, 180);
     },
-    [activeDoc, clearSourceSync]
+    [activeDoc, clearSourceSync, updateMarkdown]
   );
 
   const cycleViewMode = useCallback(() => {
@@ -707,8 +748,11 @@ export default function App() {
         )}`
       : "Unsaved changes · not saved yet";
     statusTone = "muted";
+  } else if (dirty && activeDoc && isDraftSaved(activeDoc.id, activeDoc.markdown)) {
+    statusText = "Draft saved in this browser";
+    statusTone = "muted";
   } else if (dirty && !activeDoc?.path) {
-    statusText = "Unsaved";
+    statusText = keepBrowserDrafts && browserDraftError ? "Draft could not be saved" : "Unsaved";
     statusTone = "muted";
   } else if (activeDoc && !activeDoc.savedAt) {
     statusText = desktop ? "Not saved yet" : "";
@@ -727,6 +771,24 @@ export default function App() {
       : viewMode === "source"
         ? "Split"
         : "Visual";
+
+  const browserDraftsPanel = !desktop ? (
+    <BrowserDraftsPanel
+      enabled={keepBrowserDrafts}
+      drafts={savedBrowserDrafts}
+      error={browserDraftError}
+      onEnable={startKeepingDrafts}
+      onDisableAndClear={() => {
+        if (savedBrowserDrafts.length === 0 || window.confirm("Turn off browser drafts and delete all saved drafts on this device?")) {
+          disableDrafts();
+        }
+      }}
+      onOpenDraft={openBrowserDraft}
+      onDeleteDraft={(id) => {
+        if (window.confirm("Delete this saved browser draft?")) removeDraft(id);
+      }}
+    />
+  ) : undefined;
 
   return (
     <div className="relative h-full w-full bg-bg text-text">
@@ -749,6 +811,7 @@ export default function App() {
           onBrowse={browse}
           onNewFile={newFile}
           onOpenSample={openSample}
+          browserDrafts={browserDraftsPanel}
           theme={mode}
           onCycleTheme={cycle}
           isDragging={isDragging}
@@ -764,7 +827,8 @@ export default function App() {
               }}
             >
               {tabs.map((tab) => {
-                const tabDirty = tab.markdown !== tab.baselineMarkdown;
+                const tabDirty = tab.markdown !== tab.baselineMarkdown &&
+                  !isDraftSaved(tab.id, tab.markdown);
                 const active = tab.id === activeDoc.id;
                 const tabName = tab.name ?? basename(tab.path);
                 return (
@@ -828,6 +892,7 @@ export default function App() {
                 onFontChange={setFont}
                 onWidthChange={setEditorWidth}
                 onFontSizeChange={setFontSize}
+                browserDrafts={browserDraftsPanel}
               />
               <IconButton
                 title={`Theme: ${mode}`}

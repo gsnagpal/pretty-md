@@ -17,7 +17,7 @@ I built Pretty MD for my own writing workflow. I wanted a single place to read M
 - **Navigate longer documents.** Jump between headings in the outline, keep multiple files in tabs, and use find and replace.
 - **Pick your reading setup.** Choose light or dark mode and adjust the font, text size, and editor width.
 
-Open or drop a Markdown file to edit it in your browser. The editor processes your document on your device. Use **Download Markdown** to keep a copy of your edits. Images linked in a document can load from their original hosts.
+Open or drop a Markdown file to edit it in your browser. The editor processes your document on your device. Choose **Keep drafts in this browser** on the home screen or in the editor settings to reopen your work after a reload. Drafts stay in that browser on that device. You can delete a draft or turn off and clear all drafts from the same panel. Use **Download Markdown** to keep a separate copy. Images linked in a document can load from their original hosts.
 
 On macOS, open recent files from the home screen, embed local Markdown or images, and restore earlier versions from **Version History**. Pretty MD autosaves changed documents with a file path every five minutes. Press `Cmd+S` to save immediately. The [release notes](https://github.com/gsnagpal/pretty-md/releases/tag/v0.1.0) include installation and signing details.
 

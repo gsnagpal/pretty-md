@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Settings as SettingsIcon, Minus, Plus } from "lucide-react";
 import { BODY_FONTS } from "../lib/fonts";
@@ -20,6 +20,7 @@ interface Props {
   onFontChange: (id: string) => void;
   onWidthChange: (id: EditorWidth) => void;
   onFontSizeChange: (px: number) => void;
+  browserDrafts?: ReactNode;
 }
 
 export function SettingsMenu({
@@ -32,6 +33,7 @@ export function SettingsMenu({
   onFontChange,
   onWidthChange,
   onFontSizeChange,
+  browserDrafts,
 }: Props) {
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -49,7 +51,7 @@ export function SettingsMenu({
       if (!r) return;
       setPopPos({
         top: r.bottom + 6,
-        right: window.innerWidth - r.right,
+        right: Math.max(8, Math.min(window.innerWidth - r.right, window.innerWidth - 264)),
       });
     };
     measure();
@@ -77,6 +79,10 @@ export function SettingsMenu({
   // keys can navigate without an extra Tab press.
   useEffect(() => {
     if (!open) return;
+    if (browserDrafts) {
+      popoverRef.current?.focus();
+      return;
+    }
     const id = window.setTimeout(() => {
       const el = fontListRef.current?.querySelector<HTMLButtonElement>(
         `button[data-font-id="${font}"]`
@@ -110,7 +116,8 @@ export function SettingsMenu({
       <button
         ref={triggerRef}
         onClick={() => (open ? onClose() : onOpen())}
-        title="Display settings"
+        title={browserDrafts ? "Editor settings" : "Display settings"}
+        aria-expanded={open}
         className={`no-drag flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
           open
             ? "bg-elevated text-text"
@@ -134,9 +141,12 @@ export function SettingsMenu({
         <div
           ref={popoverRef}
           style={{ top: popPos.top, right: popPos.right }}
-          className="no-drag fixed z-[1001] w-64 rounded-xl border bg-elevated shadow-pop animate-scale-in"
+          className="no-drag fixed z-[1001] max-h-[calc(100dvh-64px)] w-64 max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border bg-elevated shadow-pop animate-scale-in"
           role="dialog"
+          aria-label={browserDrafts ? "Editor settings" : "Display settings"}
+          tabIndex={-1}
         >
+          {browserDrafts && <div className="border-b px-3.5 py-2.5">{browserDrafts}</div>}
           <div className="border-b px-3.5 py-2.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-subtle">
               Page width

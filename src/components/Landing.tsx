@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   FileText,
   FolderOpen,
@@ -16,6 +16,7 @@ interface LandingProps {
   onBrowse: () => void;
   onNewFile: () => void;
   onOpenSample: () => void;
+  browserDrafts?: ReactNode;
   theme: ThemeMode;
   onCycleTheme: () => void;
   isDragging: boolean;
@@ -26,6 +27,7 @@ export function Landing({
   onBrowse,
   onNewFile,
   onOpenSample,
+  browserDrafts,
   theme,
   onCycleTheme,
   isDragging,
@@ -186,9 +188,9 @@ export function Landing({
           <span className="mx-2">for new</span>
         </div>
         ) : (
-          <p className="mt-8 text-center text-sm text-muted">
-            Files stay in this browser tab. Download a copy to keep your edits.
-          </p>
+          <div className="mt-8 w-full max-w-[520px] rounded-xl border bg-surface/50 px-4 py-3.5">
+            {browserDrafts}
+          </div>
         )}
       </div>
     </div>
