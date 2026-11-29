@@ -34,7 +34,9 @@ import { useBrowserDrafts, type BrowserDraft } from "./lib/browserDrafts";
 import sampleMarkdown from "./lib/sample.md?raw";
 import type { FindOptions, FindResult } from "./components/Editor";
 
-const Editor = lazy(() => import("./components/Editor").then(({ Editor }) => ({ default: Editor })));
+const loadVisualEditor = () => import("./components/Editor").then(({ Editor }) => ({ default: Editor }));
+const Editor = lazy(loadVisualEditor);
+const [sampleHeading, sampleIntro] = sampleMarkdown.split(/\r?\n\r?\n/, 2);
 const SourceEditor = lazy(() =>
   import("./components/SourceEditor").then(({ SourceEditor }) => ({ default: SourceEditor }))
 );
@@ -121,6 +123,14 @@ function markdownOutline(md: string): OutlineItem[] {
 
 export default function App() {
   const { mode, cycle } = useTheme();
+
+  useEffect(() => {
+    if (desktop || !import.meta.env.PROD) return;
+    // Start fetching the visual editor while the browser home screen is open.
+    // React's lazy loader imports the same browser-cached module when needed.
+    void loadVisualEditor().catch(() => {});
+  }, []);
+
   const {
     enabled: keepBrowserDrafts,
     drafts: savedBrowserDrafts,
@@ -981,7 +991,17 @@ export default function App() {
                 }}
               >
                 {viewMode === "split" && <PaneLabel label="Visual" />}
-                <Suspense fallback={<p className="px-6 py-4 text-sm text-muted" role="status">Loading editor…</p>}>
+                <Suspense fallback={
+                  activeMarkdown === sampleMarkdown ? (
+                    <div className="editor-prose mx-auto w-full max-w-[var(--editor-max-width)] px-[var(--editor-pad-x)] py-12">
+                      <h1>{sampleHeading.replace(/^#\s+/, "")}</h1>
+                      <p>{sampleIntro}</p>
+                      <p role="status" className="text-sm text-muted">Opening the editor…</p>
+                    </div>
+                  ) : (
+                    <p className="px-6 py-4 text-sm text-muted" role="status">Opening the editor…</p>
+                  )
+                }>
                   <Editor
                     key={`${activeDoc.id}:${activeDoc.loadKey}`}
                     ref={editorRef}

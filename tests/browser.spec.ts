@@ -169,3 +169,31 @@ test("keeps both edits when two browser tabs reopen the same draft", async ({ pa
   expect(stored.some((value) => value.includes("Edits from the first tab"))).toBe(true);
   expect(stored.some((value) => value.includes("Edits from the second tab"))).toBe(true);
 });
+
+test("starts loading the visual editor from home and shows the sample while it loads", async ({ page }) => {
+  const editorAsset = /\/assets\/Editor-[^/]+\.js$/;
+  let releaseEditor: () => void = () => {};
+  const waitForRelease = new Promise<void>((resolve) => {
+    releaseEditor = resolve;
+  });
+  await page.route(editorAsset, async (route) => {
+    await waitForRelease;
+    await route.continue();
+  });
+
+  try {
+    const editorRequested = page.waitForRequest(editorAsset);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await editorRequested;
+    await page.getByRole("button", { name: "Try a sample" }).click();
+    await expect(page.getByRole("heading", { name: "Field Notes from the Coast" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("Opening the editor…");
+    await expect(page.locator(".tiptap")).toHaveCount(0);
+
+    releaseEditor();
+    await expect(page.locator(".tiptap")).toHaveAttribute("contenteditable", "true");
+    await expect(page.getByRole("table")).toBeVisible();
+  } finally {
+    releaseEditor();
+  }
+});
