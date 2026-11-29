@@ -1,76 +1,78 @@
 # Pretty MD
 
-Pretty MD is a free Markdown editor for the browser and macOS. Read and edit a document visually, work directly in its Markdown source, or keep the two views side by side.
+A free Markdown editor for the browser and macOS. Write in a visual editor, edit the source directly, or work with both views side by side.
 
-I built Pretty MD for my own writing workflow. I wanted one place to read Markdown, edit it visually, and switch to the source whenever I needed it.
+**[Try Pretty MD in your browser](https://gsnagpal.github.io/pretty-md/)** · **[Download for macOS](https://github.com/gsnagpal/pretty-md/releases/tag/v0.1.0)**
 
-![Pretty MD showing a travel note in split view, with the visual document on the left and its Markdown source on the right](docs/media/pretty-md-split.png)
+Choose **Try a sample** to explore the editor right away. The Mac preview requires Apple Silicon and macOS 13 or later.
 
-## Try it
+[![Pretty MD showing a travel note in split view, with formatted text on the left and Markdown source on the right](docs/media/pretty-md-cover.png)](docs/media/pretty-md-split.png)
 
-- **Browser** · Open the demo from the repository’s **About** section and choose **Try a sample**. You can also open or drop a Markdown file. Use **Download Markdown** to keep a copy of your edits.
-- **macOS** · For Apple Silicon Macs running macOS 13 or later, get the disk image from [GitHub Releases](../../releases). Mount the DMG and drag **Pretty MD** into **Applications**. The preview build uses ad-hoc signing and macOS may flag it because it has no Apple notarization ticket.
-- **Windows** · Use the browser editor today. If there’s enough interest, I’ll prepare a Windows installer. Share feedback in [GitHub Issues](../../issues).
+I built Pretty MD for my own writing workflow. I wanted a single place to read Markdown, make visual edits, and switch to the source when I needed it.
 
-## See it in action
+## What you can do
+
+- **Edit in three views.** Switch between visual, source, and split view. Edits stay in sync in split view.
+- **Format as you type.** Type Markdown shortcuts or press `/` in the visual editor to insert headings, checklists, tables, and code blocks.
+- **Navigate longer documents.** Jump between headings in the outline, keep multiple files in tabs, and use find and replace.
+- **Pick your reading setup.** Choose light or dark mode and adjust the font, text size, and editor width.
+
+Open or drop a Markdown file to edit it in your browser. The editor processes your document on your device. Use **Download Markdown** to keep a copy of your edits. Images linked in a document can load from their original hosts.
+
+On macOS, open recent files from the home screen, embed local Markdown or images, and restore earlier versions from **Version History**. Pretty MD autosaves changed documents with a file path every five minutes. Press `Cmd+S` to save immediately. The [release notes](https://github.com/gsnagpal/pretty-md/releases/tag/v0.1.0) include installation and signing details.
+
+Windows users can use the browser editor. If you’d like a Windows installer, let me know in [GitHub Issues](https://github.com/gsnagpal/pretty-md/issues).
+
+## Watch it in action
+
+Press `Cmd/Ctrl+Shift+M` to switch views and `Cmd/Ctrl+/` to open the in-app cheatsheet.
+
+<details>
+<summary>Editing walkthrough · 22 seconds</summary>
+
+![Open the sample, switch editor views, edit a checklist, use the outline, and insert a table in dark mode](docs/media/pretty-md-demo.gif)
+
+</details>
+
+<details>
+<summary>Keyboard shortcuts and outline navigation · 35 seconds</summary>
+
+![Type Markdown shortcuts for headings, bold text, and checklists, then jump to a heading and review keyboard shortcuts](docs/media/pretty-md-keyboard.gif)
+
+</details>
+
+<details>
+<summary>More screenshots</summary>
 
 | Dark mode and slash commands | Keyboard cheatsheet |
 | --- | --- |
-| [![Pretty MD in dark mode with the slash command picker filtered to Table](docs/media/pretty-md-dark-commands.png)](docs/media/pretty-md-dark-commands.png) | [![Pretty MD showing its built-in keyboard and Markdown shortcuts](docs/media/pretty-md-shortcuts.png)](docs/media/pretty-md-shortcuts.png) |
+| [![Dark mode with the slash command picker filtered to Table](docs/media/pretty-md-dark-commands.png)](docs/media/pretty-md-dark-commands.png) | [![The built-in keyboard and Markdown cheatsheet](docs/media/pretty-md-shortcuts.png)](docs/media/pretty-md-shortcuts.png) |
 
 | Document outline | Recent files on macOS |
 | --- | --- |
-| [![A populated outline with nested headings beside the editor](docs/media/pretty-md-outline.png)](docs/media/pretty-md-outline.png) | [![The Mac home screen showing three recently opened example Markdown files](docs/media/pretty-md-recent-files.png)](docs/media/pretty-md-recent-files.png) |
+| [![A document with nested headings and its populated outline](docs/media/pretty-md-outline.png)](docs/media/pretty-md-outline.png) | [![The Mac home screen with three recently opened sample files](docs/media/pretty-md-recent-files.png)](docs/media/pretty-md-recent-files.png) |
 
-Press `/` for commands, `Cmd/Ctrl+Shift+M` to switch views, or `Cmd/Ctrl+/` to open the cheatsheet.
-
-<details>
-<summary>Watch the 22-second editing walkthrough</summary>
-
-![Walkthrough of opening the sample, switching views, editing a checklist, using the outline, inserting a table in dark mode, and opening the keyboard cheatsheet](docs/media/pretty-md-demo.gif)
+[Welcome screen](docs/media/pretty-md-welcome.png)
 
 </details>
 
-<details>
-<summary>Watch the keyboard and outline walkthrough</summary>
+## How it’s built
 
-![Typing Markdown shortcuts for a heading, bold text, and a checklist, then jumping between headings and reviewing the keyboard shortcuts](docs/media/pretty-md-keyboard.gif)
+React and TypeScript power a shared interface for the browser and Electron. TipTap handles rich-text editing, CodeMirror handles Markdown source, and both views work from the same [document state](src/App.tsx). An isolated [Electron preload bridge](electron/preload.js) handles desktop file operations. The browser uses standard file inputs and downloads.
 
-</details>
+[Playwright tests](tests/browser.spec.ts) cover the sample, editing, import, download, and keyboard commands. The [GitHub Actions workflow](.github/workflows/pages.yml) runs them against a production build before deploying the browser editor.
 
-[See the welcome screen](docs/media/pretty-md-welcome.png)
+## Run from source
 
-## Features
-
-- **Visual, source and split editing** with live updates between the two panes.
-- **Slash commands** for headings, lists, tables, code blocks, images and more. Press `/` while writing in the visual editor.
-- **Working with longer documents** using tabs, a heading outline, find and replace, and word and character counts.
-- **Custom typography** with light, dark and system themes, multiple fonts and adjustable text width.
-- **Desktop file tools** including recent files on the home screen, local images, Markdown embeds, and version history. On macOS, Pretty MD autosaves changed documents with a file path every five minutes. Press `Cmd+S` to save immediately.
-
-The browser editor processes documents locally and keeps open tabs in memory. It stores preferences in your browser. Fonts ship with the app. Images in a document that point to HTTPS URLs can load from their hosts.
-
-## Run locally
-
-Install [Node.js 24](https://nodejs.org/en/download), then run these commands from the repository root.
+Install [Node.js 24](https://nodejs.org/en/download), then run:
 
 ```sh
 npm ci
 npm run dev:web
 ```
 
-Open the local URL printed by Vite. To run the Electron app during development, use `npm run dev`.
+For the desktop app, use `npm run dev`. The [contribution guide](CONTRIBUTING.md) maps the source files and explains how to run tests and build the Mac installer.
 
-| Command | What it does |
-| --- | --- |
-| `npm run typecheck` | Check the TypeScript source |
-| `npm run build` | Build the static web editor into `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm test` | Run browser tests against the production build |
-| `npm run package:mac` | Build the Apple Silicon `.app` and DMG under `release/` on macOS |
+## License
 
-## Contribute
-
-The UI uses React and TypeScript. TipTap powers the visual editor, CodeMirror powers the source editor, and Electron adds desktop integration. See [CONTRIBUTING.md](CONTRIBUTING.md) for where to make changes and how to test them.
-
-Pretty MD is [source-available](LICENSE). You can use it at home or at work, modify it, and share it for free. Redistributing, publicly hosting, or reusing the code in published work requires credit to Gagan Nagpal. Selling copies or charging for access to the app is prohibited. You can edit and publish your own documents freely. Bundled fonts and libraries retain their own licenses.
+Pretty MD is [source-available](LICENSE). You can use it at home or at work, modify it, and share it for free. Redistributing Pretty MD, hosting it publicly, or reusing its code in published work requires credit to Gagan Nagpal. Selling copies or charging for access to the app is prohibited. You can edit and publish your own documents freely. Bundled fonts and libraries retain their own licenses.
