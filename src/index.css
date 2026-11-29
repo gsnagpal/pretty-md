@@ -1,0 +1,531 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 252 252 251;
+  --surface: 255 255 255;
+  --elevated: 255 255 255;
+  --border: 229 229 229;
+  /* Off-black body text — Notion-ish. Pure black (0,0,0) reads harsh next to a
+   * warm-white page, so we sit slightly above it. */
+  --text: 31 31 33;
+  --muted: 107 107 105;
+  --subtle: 156 156 154;
+  --accent: 79 70 229;
+  --accent-soft: 224 224 252;
+  /* Editor layout — overridden at runtime via lib/prefs.ts. Defaults match
+   * the original 760px / 2.5rem padding column. */
+  --editor-max-width: 760px;
+  --editor-pad-x: 2.5rem;
+  /* Body font stack — applied by lib/fonts.ts.applyFont(). */
+  --editor-font: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif;
+  /* Body font size — overridden at runtime via lib/prefs.ts.applyFontSize(). */
+  --editor-font-size: 17px;
+}
+
+.dark {
+  --bg: 11 11 12;
+  --surface: 18 18 20;
+  --elevated: 26 26 29;
+  --border: 38 38 42;
+  /* Off-white in dark mode for the same reason — pure white glares. */
+  --text: 228 228 230;
+  --muted: 156 156 156;
+  --subtle: 110 110 114;
+  --accent: 139 130 255;
+  --accent-soft: 39 36 78;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: rgb(var(--bg));
+  color: rgb(var(--text));
+}
+
+body {
+  font-family: theme("fontFamily.sans");
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+* {
+  border-color: rgb(var(--border));
+}
+
+/* Selection highlight — needs rgb()/<alpha> syntax because --accent is
+ * stored as a space-separated triplet for tailwind's rgb(var(--x) / <alpha>)
+ * pattern; rgba() wouldn't parse it. Bumped opacity so it reads clearly. */
+::selection {
+  background: rgb(var(--accent) / 0.32);
+  color: inherit;
+}
+::-moz-selection {
+  background: rgb(var(--accent) / 0.32);
+  color: inherit;
+}
+.dark ::selection {
+  background: rgb(var(--accent) / 0.42);
+}
+.dark ::-moz-selection {
+  background: rgb(var(--accent) / 0.42);
+}
+
+/* Hide native scrollbars in webkit but keep usable */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--border));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--subtle));
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
+
+/* Drag region for frameless mac titlebar */
+.drag-region {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* TipTap / ProseMirror */
+.ProseMirror {
+  outline: none;
+  min-height: 100%;
+  caret-color: rgb(var(--accent));
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: rgb(var(--subtle));
+  pointer-events: none;
+  height: 0;
+}
+
+/* Editor typography. Body and headings inherit --editor-font so the user's
+ * font choice is applied across the prose; per-id tweaks (e.g. monospace
+ * needs tighter line-height) hang off [data-font="..."] on <html>. */
+.editor-prose {
+  font-family: var(--editor-font);
+  font-size: var(--editor-font-size);
+  line-height: 1.7;
+  color: rgb(var(--text));
+}
+
+.editor-prose h1 {
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 2.1rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 1.6rem 0 0.6rem;
+}
+.editor-prose h2 {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1.55rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 1.4rem 0 0.5rem;
+}
+.editor-prose h3 {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  margin: 1.2rem 0 0.4rem;
+}
+
+/* Tighten line-height for monospace picks — body size is user-controlled. */
+html[data-font="jetbrains"] .editor-prose,
+html[data-font="source-code"] .editor-prose {
+  line-height: 1.6;
+}
+.editor-prose h4 {
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin: 1rem 0 0.3rem;
+}
+.editor-prose h5 {
+  font-weight: 650;
+  font-size: 0.95rem;
+  margin: 0.9rem 0 0.25rem;
+}
+.editor-prose h6 {
+  color: rgb(var(--muted));
+  font-weight: 650;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  margin: 0.85rem 0 0.2rem;
+}
+.editor-prose p {
+  margin: 0.4rem 0;
+}
+.editor-prose blockquote {
+  border-left: 3px solid rgb(var(--accent));
+  margin: 0.8rem 0;
+  padding: 0.2rem 0 0.2rem 1rem;
+  color: rgb(var(--muted));
+  font-style: italic;
+}
+.editor-prose ul,
+.editor-prose ol {
+  padding-left: 1.4rem;
+  margin: 0.4rem 0;
+}
+.editor-prose ul {
+  list-style: disc;
+}
+.editor-prose ol {
+  list-style: decimal;
+}
+.editor-prose li {
+  margin: 0.2rem 0;
+}
+.editor-prose li > p {
+  margin: 0;
+}
+.editor-prose ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.2rem;
+}
+.editor-prose ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+/* Center the checkbox vertically with the first line of text. The text line
+ * height in the editor is 1.7 × 17px ≈ 28.9px, and the checkbox is ~17px tall;
+ * a small top offset puts the checkbox center at the cap-height of the text. */
+.editor-prose ul[data-type="taskList"] li > label {
+  margin-top: 0.5em;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.editor-prose ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+.editor-prose ul[data-type="taskList"] li > div > p {
+  margin: 0;
+}
+.editor-prose ul[data-type="taskList"] input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 4px;
+  accent-color: rgb(var(--accent));
+  margin: 0;
+  vertical-align: middle;
+}
+.editor-prose code {
+  font-family: theme("fontFamily.mono");
+  font-size: 0.9em;
+  background: rgb(var(--elevated));
+  border: 1px solid rgb(var(--border));
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+}
+.editor-prose pre {
+  font-family: theme("fontFamily.mono");
+  background: rgb(var(--elevated));
+  border: 1px solid rgb(var(--border));
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font-size: 0.92em;
+  line-height: 1.55;
+  margin: 0.8rem 0;
+}
+.editor-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+}
+.editor-prose hr {
+  border: none;
+  border-top: 1px solid rgb(var(--border));
+  margin: 1.4rem 0;
+}
+.editor-prose a {
+  color: rgb(var(--accent));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.editor-prose mark {
+  background: rgb(var(--accent) / 0.18);
+  color: inherit;
+  padding: 0.05rem 0.15rem;
+  border-radius: 3px;
+}
+.prettymd-find-match {
+  background: rgb(var(--accent) / 0.22);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.16);
+}
+.prettymd-find-active {
+  background: rgb(var(--accent) / 0.42);
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.55);
+}
+.editor-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8rem 0;
+  font-size: 0.95em;
+  font-family: theme("fontFamily.sans");
+}
+.editor-prose th,
+.editor-prose td {
+  border: 1px solid rgb(var(--border));
+  padding: 0.45rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+.editor-prose th {
+  background: rgb(var(--elevated));
+  font-weight: 600;
+}
+.editor-prose img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 0.6rem 0;
+}
+
+/* CommonMark raw-HTML disclosure blocks. These remain real <details> nodes,
+ * so the document stays keyboard-accessible and round-trips as Markdown. */
+.editor-prose details {
+  margin: 0.9rem 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-radius: 10px;
+  background: rgb(var(--surface));
+}
+.editor-prose details > summary {
+  cursor: pointer;
+  padding: 0.7rem 0.9rem;
+  background: rgb(var(--elevated));
+  font-weight: 600;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.editor-prose details.ProseMirror-selectednode,
+.editor-prose details:focus:not(:focus-visible),
+.editor-prose details > summary:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+.editor-prose details > summary:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.35);
+  outline-offset: -2px;
+}
+.editor-prose details > summary:active {
+  outline: none;
+  box-shadow: none;
+}
+.editor-prose details > summary::selection {
+  background: transparent;
+}
+.editor-prose details[open] > summary {
+  border-bottom: 1px solid rgb(var(--border));
+}
+.editor-prose details > :not(summary) {
+  margin-left: 0.9rem;
+  margin-right: 0.9rem;
+}
+.editor-prose details > :last-child {
+  margin-bottom: 0.9rem;
+}
+
+.prettymd-frontmatter {
+  margin: 0.8rem 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-radius: 9px;
+  background: rgb(var(--elevated));
+}
+.prettymd-frontmatter-label {
+  border-bottom: 1px solid rgb(var(--border));
+  padding: 0.35rem 0.7rem;
+  color: rgb(var(--muted));
+  font-family: theme("fontFamily.sans");
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.editor-prose .prettymd-frontmatter pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  white-space: pre-wrap;
+}
+
+.prettymd-embed {
+  margin: 1rem 0;
+  overflow: hidden;
+  border: 1px solid rgb(var(--border));
+  border-left: 3px solid rgb(var(--accent));
+  border-radius: 10px;
+  background: rgb(var(--surface));
+}
+.prettymd-embed-header {
+  display: flex;
+  min-height: 2.3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid rgb(var(--border));
+  padding: 0.4rem 0.7rem;
+  background: rgb(var(--elevated));
+  color: rgb(var(--muted));
+  font-family: theme("fontFamily.sans");
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prettymd-embed-header button {
+  max-width: 70%;
+  overflow: hidden;
+  color: rgb(var(--accent));
+  font-family: theme("fontFamily.mono");
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+.prettymd-embed-header button:disabled {
+  color: rgb(var(--subtle));
+}
+.prettymd-embed-body {
+  padding: 0.6rem 1rem 0.9rem;
+}
+.prettymd-embed-body > :first-child {
+  margin-top: 0.25rem;
+}
+.prettymd-embed-body > :last-child {
+  margin-bottom: 0.15rem;
+}
+.prettymd-embed-loading,
+.prettymd-embed-error {
+  padding: 0.8rem 1rem;
+  color: rgb(var(--muted));
+  font-family: theme("fontFamily.sans");
+  font-size: 0.82rem;
+}
+.prettymd-embed-error {
+  color: #dc2626;
+}
+.dark .prettymd-embed-error {
+  color: #f87171;
+}
+
+/* Code highlight (highlight.js github-ish, theme aware via CSS vars) */
+.hljs-comment,
+.hljs-quote {
+  color: rgb(var(--subtle));
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag {
+  color: #b16cea;
+}
+.hljs-string,
+.hljs-doctag {
+  color: #2ea043;
+}
+.hljs-number,
+.hljs-literal {
+  color: #d97706;
+}
+.hljs-title,
+.hljs-section,
+.hljs-name {
+  color: #2563eb;
+}
+.hljs-tag {
+  color: #d33682;
+}
+.hljs-attr,
+.hljs-attribute {
+  color: #0891b2;
+}
+.dark .hljs-keyword {
+  color: #c792ea;
+}
+.dark .hljs-string {
+  color: #a5d6a7;
+}
+.dark .hljs-number {
+  color: #ffcc66;
+}
+.dark .hljs-title,
+.dark .hljs-section,
+.dark .hljs-name {
+  color: #82aaff;
+}
+
+/* Visual / source / split workspace. Source-only mode uses the full canvas;
+ * split mode is side-by-side until the window is too narrow, then stacks. */
+.prettymd-split-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.prettymd-pane {
+  min-width: 0;
+  min-height: 0;
+}
+.prettymd-visual-pane {
+  background: rgb(var(--bg));
+}
+.prettymd-split-view .prettymd-visual-pane {
+  border-right: 1px solid rgb(var(--border));
+}
+.prettymd-source-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgb(var(--bg));
+}
+.prettymd-pane-label {
+  height: 1.8rem;
+  flex-shrink: 0;
+  color: rgb(var(--muted));
+  font-family: theme("fontFamily.sans");
+  font-size: 0.65rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.prettymd-source-editor,
+.prettymd-source-editor > div,
+.prettymd-source-editor .cm-editor {
+  height: 100%;
+}
+
+@media (max-width: 900px) {
+  .prettymd-split-view {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .prettymd-split-view .prettymd-visual-pane {
+    border-right: 0;
+    border-bottom: 1px solid rgb(var(--border));
+  }
+}
