@@ -53,6 +53,16 @@ body {
   overflow: hidden;
 }
 
+/* Keep web fonts off the browser's first-edit loading path. */
+.prettymd-web,
+.prettymd-web .prettymd-sample-preview {
+  font-family: system-ui, sans-serif;
+}
+
+.prettymd-web .prettymd-welcome-title {
+  font-family: Georgia, serif;
+}
+
 * {
   border-color: rgb(var(--border));
 }

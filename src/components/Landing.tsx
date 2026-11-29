@@ -69,7 +69,7 @@ export function Landing({
           </span>
         </div>
 
-        <h1 className="font-serif text-center text-4xl font-semibold tracking-tight text-text">
+        <h1 className="prettymd-welcome-title font-serif text-center text-4xl font-semibold tracking-tight text-text">
           A clean place to write.
         </h1>
         <p className="mt-3 text-center text-[14.5px] text-muted max-w-[460px]">

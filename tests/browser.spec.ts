@@ -56,7 +56,7 @@ test("uses a slash command and confirms before discarding a dirty tab", async ({
   await expect(page.getByRole("button", { name: "Try a sample" })).toBeVisible();
 });
 
-test("loads over a project subpath, keeps fonts local, and persists the theme", async ({ page }) => {
+test("uses local editor fonts without downloading them on the home screen", async ({ page }) => {
   const errors: string[] = [];
   const origins = new Set<string>();
   page.on("pageerror", (error) => errors.push(error.message));
@@ -65,11 +65,19 @@ test("loads over a project subpath, keeps fonts local, and persists the theme", 
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await expect(page.getByRole("heading", { name: "A clean place to write." })).toBeVisible();
   expect(await page.evaluate(() =>
-    [...document.fonts].some((font) => font.family.includes("Newsreader") && font.status === "loaded")
+    [...document.fonts].some((font) => font.status === "loaded")
+  )).toBe(false);
+
+  await page.getByRole("button", { name: "Try a sample" }).click();
+  await expect(page.locator(".tiptap")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect(await page.evaluate(() =>
+    [...document.fonts].some((font) => font.family.includes("Inter") && font.status === "loaded")
   )).toBe(true);
   expect([...origins]).toEqual([new URL(page.url()).origin]);
   expect(errors).toEqual([]);
 
+  await page.getByRole("button", { name: "Close tab", exact: true }).click();
   await page.getByTitle("Theme: system").click();
   await page.getByTitle("Theme: light").click();
   await expect(page.locator("html")).toHaveClass(/dark/);

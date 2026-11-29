@@ -801,7 +801,7 @@ export default function App() {
   ) : undefined;
 
   return (
-    <div className="relative h-full w-full bg-bg text-text">
+    <div className={`relative h-full w-full bg-bg text-text ${desktop ? "" : "prettymd-web"}`}>
       {!desktop && (
         <input
           ref={fileInputRef}
@@ -993,7 +993,7 @@ export default function App() {
                 {viewMode === "split" && <PaneLabel label="Visual" />}
                 <Suspense fallback={
                   activeMarkdown === sampleMarkdown ? (
-                    <div className="editor-prose mx-auto w-full max-w-[var(--editor-max-width)] px-[var(--editor-pad-x)] py-12">
+                    <div className="editor-prose prettymd-sample-preview mx-auto w-full max-w-[var(--editor-max-width)] px-[var(--editor-pad-x)] py-12">
                       <h1>{sampleHeading.replace(/^#\s+/, "")}</h1>
                       <p>{sampleIntro}</p>
                       <p role="status" className="text-sm text-muted">Opening the editor…</p>
